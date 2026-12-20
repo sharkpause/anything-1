@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CHIMEWORKS — Acoustic Marble & Physics Sequencer</title>
+  <meta name="description" content="Draw resonator bars, place marble emitters, gravity wells, and portals to sculpt living generative music directly in your browser with Web Audio." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23F5F1E8'/%3E%3Cpath d='M7 22L25 13' stroke='%23B85A3A' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='10' r='4' fill='%231D1B18'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar" role="banner">
+      <div class="topbar-brand">
+        <h1>CHIMEWORKS</h1>
+        <span id="last-note-readout" class="note-readout" aria-live="polite">Ready</span>
+      </div>
+
+      <div class="topbar-center">
+        <button id="btn-play" class="btn-transport btn-primary" type="button" aria-pressed="true" title="Pause (Space)">
+          <span>Pause</span>
+        </button>
+        <button id="btn-drop" class="btn-icon-label" type="button" title="Drop marble burst (D)">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="12" cy="14" r="5" fill="currentColor"/><path d="M12 3v5m0 0l-2.8-2.8M12 8l2.8-2.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+          <span>Drop</span>
+        </button>
+        <button id="btn-clear-marbles" class="btn-icon" type="button" title="Clear marbles (M)" aria-label="Clear active marbles">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 7h14M10 4h4M7 7l1 12a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1l1-12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <span class="divider-v" aria-hidden="true"></span>
+        <button id="btn-undo" class="btn-icon" type="button" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10a5 5 0 1 1 0 10h-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+        <button id="btn-redo" class="btn-icon" type="button" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 14l5-5-5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 9H10a5 5 0 1 0 0 10h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <div class="topbar-right">
+        <label class="sr-only" for="select-preset">Preset sculpture</label>
+        <select id="select-preset" class="preset-select" title="Load musical preset"></select>
+        <button id="btn-share" class="btn-icon-label" type="button" title="Copy shareable link">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1.5 1.5M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 1 0 5.66 5.66l1.5-1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>Share</span>
+        </button>
+        <button id="btn-mute" class="btn-icon" type="button" aria-pressed="false" title="Mute audio" aria-label="Toggle mute">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9.5h4l5-4v13l-5-4H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M16 9a4.2 4.2 0 0 1 0 6M18.6 6.5a7.8 7.8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+        <button id="btn-theme" class="btn-icon" type="button" title="Switch theme" aria-label="Toggle light and dark theme"></button>
+        <button id="btn-inspector-toggle" class="btn-icon inspector-toggle" type="button" title="Toggle Acoustic Inspector" aria-label="Toggle inspector panel">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12M20 17h0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="16" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="18" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="stage-wrap" aria-label="Interactive acoustic sculpture canvas">
+        <canvas id="stage-canvas"></canvas>
+
+        <div id="audio-hint" class="audio-hint" role="status">
+          Click anywhere or press Space to wake audio
+        </div>
+
+        <div class="stage-meta" aria-hidden="true">
+          <span id="marble-count">0</span> marbles
+        </div>
+
+        <div class="tool-dock-wrap">
+          <div id="material-tray" class="material-tray" role="group" aria-label="Resonator material">
+            <button id="mat-marimba" class="mat-chip is-active" type="button" aria-pressed="true"><span class="mat-dot"></span>Marimba</button>
+            <button id="mat-bell" class="mat-chip" type="button" aria-pressed="false"><span class="mat-dot"></span>Bell</button>
+            <button id="mat-glass" class="mat-chip" type="button" aria-pressed="false"><span class="mat-dot"></span>Glass</button>
+            <button id="mat-sub" class="mat-chip" type="button" aria-pressed="false"><span class="mat-dot"></span>Sub</button>
+            <button id="mat-perc" class="mat-chip" type="button" aria-pressed="false"><span class="mat-dot"></span>Perc</button>
+          </div>
+
+          <nav class="tool-dock" aria-label="Sculpture tools">
+            <button id="tool-bar" class="tool-btn is-active" data-tool="bar" type="button" aria-pressed="true" title="Draw Bar (1) · Hold Shift to snap angle">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 17L19 7" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+              <span>Bar</span>
+            </button>
+            <button id="tool-emitter" class="tool-btn" data-tool="emitter" type="button" aria-pressed="false" title="Place Emitter (2) · Drag to aim">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M14 14l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <span>Emitter</span>
+            </button>
+            <button id="tool-well" class="tool-btn" data-tool="well" type="button" aria-pressed="false" title="Place Gravity Well (3) · Shift+Click for Repulsor">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="3 3"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+              <span>Well</span>
+            </button>
+            <button id="tool-portal" class="tool-btn" data-tool="portal" type="button" aria-pressed="false" title="Place Portal Pair (4)">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><ellipse cx="8" cy="12" rx="3.2" ry="6" fill="none" stroke="currentColor" stroke-width="1.8"/><ellipse cx="16" cy="12" rx="3.2" ry="6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+              <span>Portal</span>
+            </button>
+            <span class="divider-v" aria-hidden="true"></span>
+            <button id="tool-select" class="tool-btn" data-tool="select" type="button" aria-pressed="false" title="Select / Move / Resize (5) · Double-click to drop marble">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 4l12 9-5.5.8L9.5 19 6 4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+              <span>Select</span>
+            </button>
+            <button id="tool-erase" class="tool-btn" data-tool="erase" type="button" aria-pressed="false" title="Erase (6)">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 19h12M6.5 14.5l7.5-7.5 4.5 4.5-6.5 6.5H8.5l-2-2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>
+              <span>Erase</span>
+            </button>
+          </nav>
+        </div>
+      </section>
+
+      <aside id="inspector-panel" class="inspector" aria-label="Acoustic Inspector">
+        <div class="inspector-head">
+          <h2>Acoustic Inspector</h2>
+          <button id="btn-inspector-close" class="btn-icon inspector-close" type="button" aria-label="Close inspector">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+
+        <section class="inspector-group">
+          <h3>Tuning</h3>
+          <div class="field-grid">
+            <label class="field-row">
+              <span>Scale</span>
+              <select id="select-scale"></select>
+            </label>
+            <label class="field-row">
+              <span>Root</span>
+              <select id="select-root"></select>
+            </label>
+          </div>
+          <label class="field-slider">
+            <div class="slider-head"><span>Octave Shift</span><span id="val-octave">+0</span></div>
+            <input id="input-octave" type="range" min="-2" max="2" step="1" value="0" />
+          </label>
+        </section>
+
+        <section class="inspector-group">
+          <h3>Physics &amp; Tempo</h3>
+          <label class="field-slider">
+            <div class="slider-head"><span>Tempo (BPM)</span><span id="val-bpm">92</span></div>
+            <input id="input-bpm" type="range" min="48" max="200" step="1" value="92" />
+          </label>
+          <label class="field-slider">
+            <div class="slider-head">
+              <span>Gravity</span>
+              <span class="slider-head-right">
+                <button id="btn-zero-g" class="btn-chip" type="button" title="Set Zero-G orbit mode">0G</button>
+                <span id="val-gravity">0.85g</span>
+              </span>
+            </div>
+            <input id="input-gravity" type="range" min="-1.0" max="1.8" step="0.05" value="0.85" />
+          </label>
+          <label class="field-slider">
+            <div class="slider-head"><span>Elasticity</span><span id="val-bounce">94%</span></div>
+            <input id="input-bounce" type="range" min="0.45" max="1.25" step="0.01" value="0.94" />
+          </label>
+        </section>
+
+        <section class="inspector-group">
+          <h3>Soundstage</h3>
+          <label class="field-slider">
+            <div class="slider-head"><span>Reverb</span><span id="val-reverb">42%</span></div>
+            <input id="input-reverb" type="range" min="0" max="1" step="0.02" value="0.42" />
+          </label>
+          <label class="field-slider">
+            <div class="slider-head"><span>Stereo Delay</span><span id="val-delay">28%</span></div>
+            <input id="input-delay" type="range" min="0" max="1" step="0.02" value="0.28" />
+          </label>
+          <label class="field-slider">
+            <div class="slider-head"><span>Master Volume</span><span id="val-volume">78%</span></div>
+            <input id="input-volume" type="range" min="0" max="1" step="0.02" value="0.78" />
+          </label>
+        </section>
+
+        <section class="inspector-group">
+          <h3>Selection</h3>
+          <div id="selection-inspector"></div>
+        </section>
+
+        <section class="inspector-group inspector-footer">
+          <div class="footer-btns">
+            <button id="btn-export" class="btn-subtle" type="button">Export JSON</button>
+            <button id="btn-import" class="btn-subtle" type="button">Import JSON</button>
+            <input id="input-import-file" type="file" accept=".json,application/json" hidden />
+          </div>
+          <button id="btn-clear-all" class="btn-subtle btn-danger" type="button">Clear Canvas</button>
+        </section>
+      </aside>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
