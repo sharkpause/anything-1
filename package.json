@@ -1,0 +1,11 @@
+{
+  "name": "chimeworks",
+  "version": "1.0.0",
+  "description": "Zero-dependency acoustic marble & physics sequencer built with Canvas 2D and Web Audio.",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs",
+    "test": "node --test tests/*.test.js"
+  },
+  "license": "GPL-3.0-only"
+}
